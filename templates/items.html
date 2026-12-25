@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Товары — Ломбард.CRM{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h3 class="fw-bold mb-0">Учёт товаров</h3>
+        <span class="text-muted small">Залоговое имущество, товары на витрине, выкупленные и списанные позиции</span>
+    </div>
+    <a href="{{ url_for('item_create') }}" class="btn btn-dark">
+        <i class="bi bi-plus-lg me-1"></i>Добавить товар
+    </a>
+</div>
+
+<form class="card p-3 mb-4" method="get">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small text-muted mb-1">Поиск</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Название, описание или клиент...">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Статус</label>
+            <select name="status" class="form-select">
+                <option value="">Все статусы</option>
+                {% for code, pair in STATUS_LABELS.items() %}
+                <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ pair[0] }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Категория</label>
+            <select name="category_id" class="form-select">
+                <option value="">Все</option>
+                {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if cat_filter == cat.id|string %}selected{% endif %}>{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary w-100">Найти</button>
+            <a href="{{ url_for('items_list') }}" class="btn btn-outline-secondary">Сброс</a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Наименование</th>
+                    <th>Категория</th>
+                    <th>Клиент</th>
+                    <th>Оценка</th>
+                    <th>Цена витрины</th>
+                    <th>Статус</th>
+                    <th class="text-end">Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                {% set lbl, clr = STATUS_LABELS.get(item.status, (item.status, 'secondary')) %}
+                <tr>
+                    <td class="text-muted">#{{ item.id }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ item.title }}</div>
+                        {% if item.description %}
+                        <div class="small text-muted">{{ item.description[:60] }}{% if item.description|length > 60 %}...{% endif %}</div>
+                        {% endif %}
+                    </td>
+                    <td>{{ item.category_name }}</td>
+                    <td>{{ item.client_name or '—' }}</td>
+                    <td>{{ "%.0f"|format(item.estimated_value) }} ₽</td>
+                    <td>{% if item.sale_price %}{{ "%.0f"|format(item.sale_price) }} ₽{% else %}—{% endif %}</td>
+                    <td><span class="badge bg-{{ clr }}">{{ lbl }}</span></td>
+                    <td class="text-end">
+                        <div class="btn-group btn-group-sm">
+                            <a href="{{ url_for('item_edit', item_id=item.id) }}" class="btn btn-outline-primary" title="Редактировать">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form method="post" action="{{ url_for('item_delete', item_id=item.id) }}" class="d-inline" onsubmit="return confirm('Удалить или списать этот товар?');">
+                                <button type="submit" class="btn btn-outline-danger" title="Удалить / Списать">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-muted py-4">Товары не найдены.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

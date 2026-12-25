@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Залоговые билеты — Ломбард.CRM{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h3 class="fw-bold mb-0">Залоговые билеты</h3>
+        <span class="text-muted small">Контроль сроков, начисление процентов, выкуп и передача на реализацию</span>
+    </div>
+    <a href="{{ url_for('ticket_create') }}" class="btn btn-warning fw-semibold">
+        <i class="bi bi-plus-circle me-1"></i>Оформить новый залог
+    </a>
+</div>
+
+<form class="card p-3 mb-4" method="get">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label small text-muted mb-1">Поиск</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Номер билета, клиент или товар...">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Статус</label>
+            <select name="status" class="form-select">
+                <option value="">Все</option>
+                {% for code, pair in TICKET_STATUS_LABELS.items() %}
+                <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ pair[0] }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary w-100">Фильтр</button>
+            <a href="{{ url_for('tickets_list') }}" class="btn btn-outline-secondary">Сброс</a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Билет</th>
+                    <th>Клиент</th>
+                    <th>Товар</th>
+                    <th>Займ / Ставка</th>
+                    <th>К выкупу</th>
+                    <th>Срок до</th>
+                    <th>Статус</th>
+                    <th class="text-end">Операции</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in tickets %}
+                {% set lbl, clr = TICKET_STATUS_LABELS.get(t.status, (t.status, 'secondary')) %}
+                <tr>
+                    <td class="fw-semibold">{{ t.ticket_number }}</td>
+                    <td>
+                        <div>{{ t.client_name }}</div>
+                        <div class="small text-muted">{{ t.client_phone }}</div>
+                    </td>
+                    <td>{{ t.item_title }}</td>
+                    <td>
+                        <div>{{ "%.0f"|format(t.loan_amount) }} ₽</div>
+                        <div class="small text-muted">{{ t.daily_interest_rate }}% / день</div>
+                    </td>
+                    <td>
+                        {% if t.status in ('active', 'overdue') %}
+                        <div class="fw-bold">{{ "%.2f"|format(t.debt.total_to_redeem) }} ₽</div>
+                        <div class="small text-muted">Проц.: {{ "%.2f"|format(t.debt.remaining_interest) }} ₽ ({{ t.debt.days }} дн.)</div>
+                        {% else %}
+                        <span class="text-muted">Оплачено: {{ "%.0f"|format(t.total_paid) }} ₽</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ t.due_date|fmt_date }}</td>
+                    <td><span class="badge bg-{{ clr }}">{{ lbl }}</span></td>
+                    <td class="text-end">
+                        {% if t.status in ('active', 'overdue') %}
+                        <div class="d-flex justify-content-end gap-1 flex-wrap">
+                            <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#extendModal{{ t.id }}">
+                                Продлить
+                            </button>
+                            <form method="post" action="{{ url_for('ticket_redeem', ticket_id=t.id) }}" onsubmit="return confirm('Подтвердить выкуп на сумму {{ t.debt.total_to_redeem }} ₽?');">
+                                <button type="submit" class="btn btn-sm btn-success">Выкупить</button>
+                            </form>
+                            {% if t.status == 'overdue' %}
+                            <form method="post" action="{{ url_for('ticket_forfeit', ticket_id=t.id) }}" onsubmit="return confirm('Передать товар на витрину для реализации?');">
+                                <button type="submit" class="btn btn-sm btn-outline-warning">На витрину</button>
+                            </form>
+                            {% endif %}
+                        </div>
+
+                        <!-- Modal продления -->
+                        <div class="modal fade text-start" id="extendModal{{ t.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <form method="post" action="{{ url_for('ticket_extend', ticket_id=t.id) }}" class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Продление {{ t.ticket_number }}</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label">Сумма оплаты процентов (₽)</label>
+                                            <input type="number" step="0.01" min="1" name="amount" class="form-control" value="{{ t.debt.remaining_interest if t.debt.remaining_interest > 0 else 500 }}" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Продлить срок на (дней)</label>
+                                            <input type="number" min="1" max="90" name="extra_days" class="form-control" value="15" required>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                                        <button type="submit" class="btn btn-primary">Оплатить и продлить</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        {% else %}
+                        <span class="text-muted small">Закрыт</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-muted py-4">Залоговые билеты не найдены.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

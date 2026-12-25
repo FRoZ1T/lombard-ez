@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{% if item %}Редактировать товар{% else %}Добавить товар{% endif %} — Ломбард.CRM{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card p-4">
+            <h4 class="fw-bold mb-3">{% if item %}Редактирование товара #{{ item.id }}{% else %}Добавление товара{% endif %}</h4>
+            <form method="post">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label">Наименование товара *</label>
+                        <input type="text" name="title" class="form-control" required value="{{ item.title if item else '' }}" placeholder="Например: Ноутбук Lenovo ThinkPad">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Категория *</label>
+                        <select name="category_id" class="form-select" required>
+                            {% for cat in categories %}
+                            <option value="{{ cat.id }}" {% if item and item.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Клиент (если товар принят от клиента)</label>
+                        <select name="client_id" class="form-select">
+                            <option value="">— Без привязки к клиенту —</option>
+                            {% for cl in clients %}
+                            <option value="{{ cl.id }}" {% if item and item.client_id == cl.id %}selected{% endif %}>{{ cl.full_name }} ({{ cl.phone }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Состояние</label>
+                        <select name="condition" class="form-select">
+                            {% for cond in ('Отличное', 'Хорошее', 'Удовлетворительное') %}
+                            <option value="{{ cond }}" {% if item and item.item_condition == cond %}selected{% endif %}>{{ cond }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Вес (г, если применимо)</label>
+                        <input type="number" step="0.01" min="0" name="weight_grams" class="form-control" value="{{ item.weight_grams if item and item.weight_grams is not none else '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Оценочная стоимость (₽) *</label>
+                        <input type="number" step="0.01" min="0" name="estimated_value" class="form-control" required value="{{ item.estimated_value if item else '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Цена продажи / витрины (₽)</label>
+                        <input type="number" step="0.01" min="0" name="sale_price" class="form-control" value="{{ item.sale_price if item and item.sale_price is not none else '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Статус</label>
+                        <select name="status" class="form-select">
+                            {% for code, pair in STATUS_LABELS.items() %}
+                            <option value="{{ code }}" {% if (item and item.status == code) or (not item and code == 'for_sale') %}selected{% endif %}>{{ pair[0] }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Описание / Примечания</label>
+                        <textarea name="description" rows="3" class="form-control" placeholder="Комплектация, проба, серийный номер, дефекты...">{{ item.description if item else '' }}</textarea>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <a href="{{ url_for('items_list') }}" class="btn btn-outline-secondary">Отмена</a>
+                    <button type="submit" class="btn btn-dark">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

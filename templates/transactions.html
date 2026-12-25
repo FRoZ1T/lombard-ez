@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Касса и операции — Ломбард.CRM{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h3 class="fw-bold mb-0">Журнал кассовых операций</h3>
+        <span class="text-muted small">Аудит выдачи займов, оплаты процентов, выкупов и продаж</span>
+    </div>
+    <form method="get" class="d-flex gap-2">
+        <select name="operation_type" class="form-select" onchange="this.form.submit()">
+            <option value="">Все типы операций</option>
+            {% for code, pair in OP_LABELS.items() %}
+            <option value="{{ code }}" {% if op_filter == code %}selected{% endif %}>{{ pair[0] }}</option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Тип операции</th>
+                    <th>Билет / Товар</th>
+                    <th>Сумма</th>
+                    <th>Сотрудник</th>
+                    <th>Комментарий</th>
+                    <th>Дата и время</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tr in transactions %}
+                {% set lbl, clr = OP_LABELS.get(tr.operation_type, (tr.operation_type, 'secondary')) %}
+                <tr>
+                    <td class="text-muted">#{{ tr.id }}</td>
+                    <td><span class="badge bg-{{ clr }}">{{ lbl }}</span></td>
+                    <td>{{ tr.ticket_number or '' }} {{ tr.item_title or '—' }}</td>
+                    <td class="fw-semibold">{{ "%.2f"|format(tr.amount) }} ₽</td>
+                    <td>{{ tr.user_name }}</td>
+                    <td class="small text-muted">{{ tr.notes or '—' }}</td>
+                    <td class="small text-muted">{{ tr.created_at|fmt_dt }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">Операций не найдено.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

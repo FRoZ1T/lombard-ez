@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Витрина товаров — Ломбард.CRM{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-0">Витрина товаров на продажу</h3>
+        <span class="text-muted small">Невыкупленные залоги и оценённые товары, доступные к покупке</span>
+    </div>
+    <form class="d-flex gap-2" method="get">
+        <select name="category_id" class="form-select" onchange="this.form.submit()">
+            <option value="">Все категории</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if cat_filter == cat.id|string %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+<div class="row g-3">
+    {% for item in items %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 p-3 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="badge bg-light text-dark border">{{ item.category_name }}</span>
+                    <span class="badge bg-warning text-dark">{{ item.item_condition }}</span>
+                </div>
+                <h5 class="fw-bold mb-1">{{ item.title }}</h5>
+                <p class="text-muted small mb-2">{{ item.description or 'Описание отсутствует.' }}</p>
+                {% if item.weight_grams %}
+                <div class="small text-muted mb-2">Вес: {{ item.weight_grams }} г</div>
+                {% endif %}
+            </div>
+            <div class="pt-3 border-top d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="small text-muted">Цена</div>
+                    <div class="fs-5 fw-bold text-dark">{{ "%.0f"|format(item.sale_price or item.estimated_value) }} ₽</div>
+                </div>
+                {% if current_user.role in ('admin', 'appraiser') %}
+                <form method="post" action="{{ url_for('showcase_sell', item_id=item.id) }}" onsubmit="return confirm('Оформить продажу товара «{{ item.title }}»?');">
+                    <input type="hidden" name="sale_price" value="{{ item.sale_price or item.estimated_value }}">
+                    <button type="submit" class="btn btn-success btn-sm">
+                        <i class="bi bi-bag-check me-1"></i>Продать
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="card p-5 text-center text-muted">На витрине пока нет товаров.</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

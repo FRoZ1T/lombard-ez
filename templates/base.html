@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Ломбард «Золотой Стандарт»{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+</head>
+<body>
+    {% if current_user %}
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <i class="bi bi-gem text-warning me-1"></i>Ломбард<span class="brand-dot">.</span>CRM
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">
+                            <i class="bi bi-speedometer2 me-1"></i>Главная
+                        </a>
+                    </li>
+                    {% if current_user.role in ('admin', 'appraiser') %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint in ('tickets_list', 'ticket_create') %}active{% endif %}" href="{{ url_for('tickets_list') }}">
+                            <i class="bi bi-receipt me-1"></i>Залоги
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint in ('items_list', 'item_create', 'item_edit') %}active{% endif %}" href="{{ url_for('items_list') }}">
+                            <i class="bi bi-box-seam me-1"></i>Товары
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'showcase' %}active{% endif %}" href="{{ url_for('showcase') }}">
+                            <i class="bi bi-shop me-1"></i>Витрина
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint in ('clients_list', 'client_detail') %}active{% endif %}" href="{{ url_for('clients_list') }}">
+                            <i class="bi bi-people me-1"></i>Клиенты
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'transactions_list' %}active{% endif %}" href="{{ url_for('transactions_list') }}">
+                            <i class="bi bi-cash-stack me-1"></i>Касса
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'reports_page' %}active{% endif %}" href="{{ url_for('reports_page') }}">
+                            <i class="bi bi-bar-chart me-1"></i>Отчёты
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'showcase' %}active{% endif %}" href="{{ url_for('showcase') }}">
+                            <i class="bi bi-shop me-1"></i>Витрина товаров
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% if current_user.role == 'admin' %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'users_manage' %}active{% endif %}" href="{{ url_for('users_manage') }}">
+                            <i class="bi bi-shield-lock me-1"></i>Управление
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+                <div class="d-flex align-items-center gap-3">
+                    <span id="usdRate" class="badge bg-secondary fs-6 fw-normal" title="Курсы ЦБ РФ">$ … · € …</span>
+                    <div class="text-light small text-end d-none d-md-block">
+                        <div class="fw-semibold">{{ current_user.full_name }}</div>
+                        <span class="badge bg-warning text-dark">{{ ROLE_LABELS.get(current_user.role, current_user.role) }}</span>
+                    </div>
+                    <a href="{{ url_for('logout') }}" class="btn btn-outline-light btn-sm">
+                        <i class="bi bi-box-arrow-right"></i> Выйти
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <main class="container py-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    (function () {
+        const el = document.getElementById('usdRate');
+        if (!el) return;
+        async function update() {
+            try {
+                const r = await fetch("{{ url_for('api_rates') }}", {cache: 'no-store'});
+                if (!r.ok) throw new Error(r.status);
+                const d = await r.json();
+                const f = v => v.toFixed(2).replace('.', ',');
+                el.textContent = `$ ${f(d.usd)} · € ${f(d.eur)}`;
+                el.title = `Курсы ЦБ РФ на ${d.date}` + (d.stale ? ' (не удалось обновить)' : '');
+                el.dataset.ok = '1';
+            } catch (e) {
+                if (!el.dataset.ok) el.textContent = 'Курсы: нет данных';
+            }
+        }
+        update();
+        setInterval(update, 10 * 60 * 1000);
+    })();
+    </script>
+</body>
+</html>

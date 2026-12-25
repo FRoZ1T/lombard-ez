@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Управление системой — Ломбард.CRM{% endblock %}
+
+{% block content %}
+<h3 class="fw-bold mb-4">Администрирование</h3>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card mb-4">
+            <div class="card-header bg-white fw-semibold">Пользователи системы</div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Логин</th>
+                            <th>ФИО</th>
+                            <th>Роль</th>
+                            <th>Статус</th>
+                            <th class="text-end">Действие</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td><code>{{ u.username }}</code></td>
+                            <td>{{ u.full_name }}</td>
+                            <td>{{ ROLE_LABELS.get(u.role, u.role) }}</td>
+                            <td>
+                                {% if u.is_active %}
+                                <span class="badge bg-success">Активен</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Отключён</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                {% if u.id != current_user.id %}
+                                <form method="post" class="d-inline">
+                                    <input type="hidden" name="action" value="toggle">
+                                    <input type="hidden" name="user_id" value="{{ u.id }}">
+                                    <button class="btn btn-sm btn-outline-secondary">
+                                        {{ 'Отключить' if u.is_active else 'Включить' }}
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-white fw-semibold">Категории товаров и базовые ставки</div>
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Категория</th>
+                            <th>Ставка (%/день)</th>
+                            <th>Описание</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in categories %}
+                        <tr>
+                            <td class="fw-semibold">{{ c.name }}</td>
+                            <td>
+                                <form method="post" action="{{ url_for('category_rate', category_id=c.id) }}" class="d-flex gap-1">
+                                    <input type="number" step="0.01" min="0" max="100" name="base_interest_rate" value="{{ c.base_interest_rate }}" class="form-control form-control-sm" style="width: 6rem" required>
+                                    <button class="btn btn-sm btn-outline-dark">Сохранить</button>
+                                </form>
+                            </td>
+                            <td class="small text-muted">{{ c.description or '—' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card p-3 mb-4">
+            <h5 class="fw-bold mb-3">Добавить пользователя</h5>
+            <form method="post">
+                <input type="hidden" name="action" value="create">
+                <div class="mb-2">
+                    <label class="form-label small">Логин</label>
+                    <input type="text" name="username" class="form-control" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">Пароль</label>
+                    <input type="password" name="password" class="form-control" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">ФИО</label>
+                    <input type="text" name="full_name" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">Роль</label>
+                    <select name="role" class="form-select">
+                        <option value="appraiser">Товаровед-оценщик</option>
+                        <option value="admin">Администратор</option>
+                        <option value="client">Клиент</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">Карточка клиента (только для роли «Клиент»)</label>
+                    <select name="client_id" class="form-select">
+                        <option value="">— не выбрана —</option>
+                        {% for cl in free_clients %}
+                        <option value="{{ cl.id }}">{{ cl.full_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-dark w-100">Создать пользователя</button>
+            </form>
+        </div>
+
+        <div class="card p-3">
+            <h5 class="fw-bold mb-3">Добавить категорию</h5>
+            <form method="post" action="{{ url_for('category_create') }}">
+                <div class="mb-2">
+                    <label class="form-label small">Название категории</label>
+                    <input type="text" name="name" class="form-control" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">Базовая ставка (% в день)</label>
+                    <input type="number" step="0.01" min="0" name="base_interest_rate" class="form-control" value="0.50">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">Описание</label>
+                    <input type="text" name="description" class="form-control">
+                </div>
+                <button type="submit" class="btn btn-outline-dark w-100">Добавить категорию</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

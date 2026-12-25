@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Оформление залога — Ломбард.CRM{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card p-4">
+            <h4 class="fw-bold mb-1">Оформление залогового билета</h4>
+            <p class="text-muted small mb-4">Одновременно создаёт карточку товара в статусе «В залоге», залоговый билет и кассовую операцию выдачи займа.</p>
+
+            <form method="post">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Клиент *</label>
+                        <select name="client_id" class="form-select" required>
+                            <option value="">Выберите клиента...</option>
+                            {% for cl in clients %}
+                            <option value="{{ cl.id }}">{{ cl.full_name }} ({{ cl.passport_data }})</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Нет клиента? <a href="{{ url_for('clients_list') }}">Зарегистрируйте в разделе «Клиенты»</a>.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Категория товара *</label>
+                        <select name="category_id" class="form-select" required>
+                            {% for cat in categories %}
+                            <option value="{{ cat.id }}">{{ cat.name }} (баз. {{ cat.base_interest_rate }}%/день)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-8">
+                        <label class="form-label">Наименование предмета залога *</label>
+                        <input type="text" name="item_title" class="form-control" required placeholder="Например: Смартфон Samsung Galaxy S24">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Состояние</label>
+                        <select name="condition" class="form-select">
+                            <option value="Отличное">Отличное</option>
+                            <option value="Хорошее" selected>Хорошее</option>
+                            <option value="Удовлетворительное">Удовлетворительное</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Вес (г)</label>
+                        <input type="number" step="0.01" min="0" name="weight_grams" class="form-control" placeholder="Опционально">
+                        <div class="form-text" id="goldHint"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Оценка (₽) *</label>
+                        <input type="number" step="0.01" min="1" name="estimated_value" class="form-control" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Сумма займа (₽) *</label>
+                        <input type="number" step="0.01" min="1" name="loan_amount" class="form-control" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Срок (дней)</label>
+                        <input type="number" min="1" max="365" name="days_term" class="form-control" value="30">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Ставка (% в день)</label>
+                        <input type="number" step="0.01" min="0" name="daily_interest_rate" class="form-control" placeholder="Авто по категории">
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label">Описание и серийные номера</label>
+                        <input type="text" name="item_description" class="form-control" placeholder="Комплектация, проба, IMEI, внешние особенности...">
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <a href="{{ url_for('tickets_list') }}" class="btn btn-outline-secondary">Отмена</a>
+                    <button type="submit" class="btn btn-warning fw-semibold">
+                        <i class="bi bi-check2-circle me-1"></i>Выдать займ и оформить билет
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+(async () => {
+    const weight = document.querySelector('[name=weight_grams]'), hint = document.getElementById('goldHint');
+    const resp = await fetch("{{ url_for('api_rates') }}");
+    if (!resp.ok) return;
+    const { gold } = await resp.json();
+    if (!gold) return;
+    const rub = v => Math.round(v).toLocaleString('ru-RU') + ' ₽';
+    const show = () => hint.textContent = weight.value > 0
+        ? `Если это золото 585: ≈ ${rub(weight.value * gold * 0.585)}`
+        : `Золото ЦБ: ${rub(gold)} за грамм`;
+    weight.addEventListener('input', show);
+    show();
+})();
+</script>
+{% endblock %}

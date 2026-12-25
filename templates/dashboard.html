@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Дашборд — Ломбард.CRM{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-0">Обзор работы ломбарда</h3>
+        <span class="text-muted small">Актуальная сводка по залогам, товарам и операциям</span>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('ticket_create') }}" class="btn btn-warning fw-semibold">
+            <i class="bi bi-plus-circle me-1"></i>Оформить залог
+        </a>
+        <a href="{{ url_for('item_create') }}" class="btn btn-outline-dark">
+            <i class="bi bi-box-seam me-1"></i>Добавить товар
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kpi-card p-3">
+            <div class="text-muted small mb-1">Активные залоги</div>
+            <div class="kpi-value text-primary">{{ stats.active_tickets }}</div>
+            <div class="small text-muted mt-1">Просрочено: <span class="text-danger fw-semibold">{{ stats.overdue_tickets }}</span></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kpi-card p-3">
+            <div class="text-muted small mb-1">Выдано в займах</div>
+            <div class="kpi-value">{{ "%.0f"|format(stats.total_loaned) }} ₽</div>
+            <div class="small text-muted mt-1">По действующим билетам</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kpi-card p-3">
+            <div class="text-muted small mb-1">Товаров на витрине</div>
+            <div class="kpi-value text-warning">{{ stats.for_sale_count }}</div>
+            <div class="small text-muted mt-1">Всего в базе: {{ stats.total_items }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kpi-card p-3">
+            <div class="text-muted small mb-1">Клиентов в базе</div>
+            <div class="kpi-value text-success">{{ stats.clients_count }}</div>
+            <div class="small text-muted mt-1">Зарегистрировано</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-exclamation-triangle text-danger me-1"></i>Просроченные залоги</span>
+                <a href="{{ url_for('tickets_list', status='overdue') }}" class="small text-decoration-none">Все</a>
+            </div>
+            <div class="card-body p-0">
+                {% if overdue_list %}
+                <div class="list-group list-group-flush">
+                    {% for t in overdue_list %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <strong>{{ t.ticket_number }} — {{ t.item_title }}</strong>
+                            <span class="text-danger fw-semibold">{{ "%.0f"|format(t.loan_amount) }} ₽</span>
+                        </div>
+                        <div class="small text-muted">{{ t.client_name }} ({{ t.client_phone }}) · Срок: {{ t.due_date|fmt_date }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="p-4 text-center text-muted">Просроченных билетов нет.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clock-history me-1"></i>Последние операции</span>
+                <a href="{{ url_for('transactions_list') }}" class="small text-decoration-none">Журнал кассы</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Операция</th>
+                            <th>Товар / Билет</th>
+                            <th>Сумма</th>
+                            <th>Дата</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for op in recent_ops %}
+                        {% set label, color = OP_LABELS.get(op.operation_type, (op.operation_type, 'secondary')) %}
+                        <tr>
+                            <td><span class="badge bg-{{ color }} badge-soft">{{ label }}</span></td>
+                            <td>{{ op.item_title or '—' }} {% if op.ticket_number %}<span class="text-muted">({{ op.ticket_number }})</span>{% endif %}</td>
+                            <td class="fw-semibold">{{ "%.0f"|format(op.amount) }} ₽</td>
+                            <td class="text-muted">{{ op.created_at|fmt_dt }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Клиенты — Ломбард.CRM{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h3 class="fw-bold mb-0">База клиентов</h3>
+        <span class="text-muted small">Регистрация залогодателей и история их обращений</span>
+    </div>
+    <button class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#newClientModal">
+        <i class="bi bi-person-plus me-1"></i>Новый клиент
+    </button>
+</div>
+
+<form class="card p-3 mb-4" method="get">
+    <div class="input-group">
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Поиск по ФИО, телефону или паспорту...">
+        <button class="btn btn-primary" type="submit">Найти</button>
+        {% if q %}
+        <a href="{{ url_for('clients_list') }}" class="btn btn-outline-secondary">Сброс</a>
+        {% endif %}
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ФИО</th>
+                    <th>Телефон</th>
+                    <th>Паспортные данные</th>
+                    <th>Адрес</th>
+                    <th>Билетов</th>
+                    <th class="text-end">Карточка</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cl in clients %}
+                <tr>
+                    <td class="fw-semibold">{{ cl.full_name }}</td>
+                    <td>{{ cl.phone }}</td>
+                    <td><code>{{ cl.passport_data }}</code></td>
+                    <td class="small text-muted">{{ cl.address or '—' }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ cl.ticket_count }}</span></td>
+                    <td class="text-end">
+                        <a href="{{ url_for('client_detail', client_id=cl.id) }}" class="btn btn-sm btn-outline-primary">Открыть</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-muted py-4">Клиенты не найдены.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal создания клиента -->
+<div class="modal fade" id="newClientModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Регистрация клиента</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">ФИО *</label>
+                    <input type="text" name="full_name" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Телефон *</label>
+                    <input type="text" name="phone" class="form-control" required placeholder="+7 (999) 000-00-00">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Серия и номер паспорта *</label>
+                    <input type="text" name="passport_data" class="form-control" required placeholder="4500 123456">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Адрес регистрации</label>
+                    <input type="text" name="address" class="form-control">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="submit" class="btn btn-dark">Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
